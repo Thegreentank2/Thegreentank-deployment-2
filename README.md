@@ -1,3 +1,19 @@
+# The Green Tank — verified development mirror v124
+
+This mirror is pinned to DEV **version 124**, source commit `0427f370941909cd15af718f60b3287bcdc29e1a`, from `Green_Tank_DEV_v124_Psyon_Ego_Companion_001_Full_Backup_2026-11-29.zip` (SHA-256 `fff57670558d4762ad899286a8340b55c6407badaa1ceee783e1886849087137`). The development Site remains the editorial source of truth.
+
+Release 59 includes **65 publications, 284 research files and 97 routes**, with all 1,358 approved public source objects and all 70 immutable AI Sub Space releases preserved. Only the seven current Sub Space indexes advance from the version-120 baseline. The new current release is `ddsk-v0070`, publication-state hash `sha256:269b3ff4f33a779565d9069c7224263b0f4e34c312dc91e7371c5f80e2014fe3`.
+
+This update adds Zeolites (P—64), Psyonism (P—65), and Ego companion — 001. Human and machine editions have prominent linked entrances. Original review files, the supplied diagram, ego paper, JSON, schemas and six examples retain their exact bytes. `psyonism-mirror.json` supplies mirror-specific human and machine URLs while the original source manifests retain their DEV provenance. All 85 Psyonism resources remain directly available.
+
+The mirror adapts GitHub Pages paths, preserves the reviewed Ghostbusters section and existing static controls, and gives Psyonism's two PDF readers independent targets. The new `v124-controls.js` preserves the cached `v106-controls.js` unchanged. Earlier snapshots and approved manifests remain for recovery, together with exact retained build assets.
+
+`scripts/approved-v124.json` pins the public file set and exact rendered routes from the verified backup and compiled Worker. The checksummed `snapshots/v124.tar.gz.part*` files contain rendered pages, current build assets, new/changed public objects and retained cached assets. No private development source, credentials or temporary download URLs are published. The Pages workflow verifies the deployed source version, backup digest, machine release, new publications and protected file hashes.
+
+The immediate rollback point is mirror commit `06f7ede6e96c2de7bb70c5d2970931fe8f51b3a7` (DEV version 120). The version-124 backup is a compact exact-copy backup; its included `RESTORE.py` recreates duplicate deployment/export files. Existing TIME API and review limits remain as documented below.
+
+## Earlier mirror record
+
 # The Green Tank — verified development mirror v120
 
 This mirror is pinned to development **version 120**, source commit `38189755962bf51eec17f864eec08920ea668fd1`, from `The_Green_Tank_Full_Dev_Backup_Music_Player_v120_2026-11-25.zip` (SHA-256 `9c0903bed62c2b26aca2b85c6cd73d3ef477370e96b884667a4076dd3fb07abf`). The ChatGPT development Site remains authoritative.
@@ -71,3 +87,4 @@ Trusted portable baseline:
 ## Restore rule
 
 Restore from the trusted version 100 development source, verified Release 52 full backup and Git history. Preserve the complete local Sub Space inheritance in every restored or future mirror while keeping all public Sub Space entrances fixed to the GitHub operational container. The backup includes the complete browsable website, full tracked source and a tested restore procedure that reconstructs all 935 exact hosted-build files. Use its current RESTORE.py and manifest. Hosting secrets, database records and external Archive media are outside the website-file backup.
+

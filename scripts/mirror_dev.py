@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a guarded static GitHub Pages snapshot of The Green Tank.
 
-The development source remains authoritative. Version 120 Release 56 is pinned
+The development source remains authoritative. Version 124 Release 59 is pinned
 from the verified full backup. Rendered pages and changed public objects are
 retained in a checksummed snapshot so a failed development publish cannot block
 the mirror. Unchanged public files must still match their approved hashes.
@@ -30,7 +30,7 @@ BASE_HOST = urlparse(BASE).netloc
 PREFIX = "/Thegreentank-deployment-2"
 OUT = Path("site")
 LOCAL_SOURCE_ROOT = Path(os.environ["GREEN_TANK_MIRROR_LOCAL_SOURCE"]) if os.environ.get("GREEN_TANK_MIRROR_LOCAL_SOURCE") else None
-APPROVED = json.loads(Path(__file__).with_name("approved-v120.json").read_text(encoding="utf-8"))
+APPROVED = json.loads(Path(__file__).with_name("approved-v124.json").read_text(encoding="utf-8"))
 APPROVED_PUBLIC_SHA256 = APPROVED["public_files"]
 BACKUP_SHA256 = APPROVED["backup_sha256"]
 BACKUP_LABEL = APPROVED["backup_reference"]
@@ -607,7 +607,14 @@ def clean_html(text: str) -> str:
     text = SCRIPT_PRELOAD_RE.sub("", text)
     text = MODULE_PRELOAD_RE.sub("", text)
     text = text.replace('<meta name="codex-preview" content="development"/>', "")
-    return patch_html_paths(text)
+    text = patch_html_paths(text)
+    # Each PDF reader needs its own target when a publication contains two papers.
+    if text.count('aria-controls="complete-pdf-document"') > 1:
+        controls = iter(range(1, text.count('aria-controls="complete-pdf-document"') + 1))
+        targets = iter(range(1, text.count('id="complete-pdf-document"') + 1))
+        text = re.sub(r'aria-controls="complete-pdf-document"', lambda _: f'aria-controls="complete-pdf-document-{next(controls)}"', text)
+        text = re.sub(r'id="complete-pdf-document"', lambda _: f'id="complete-pdf-document-{next(targets)}"', text)
+    return text
 
 
 def collect_same_origin_urls(text: str) -> set[str]:
@@ -806,7 +813,7 @@ def verify_subspace_snapshot() -> None:
 
 
 def prepare_snapshot() -> Path:
-    target = Path(".mirror-source-v120")
+    target = Path(".mirror-source-v124")
     parts = []
     for part in APPROVED["snapshot_parts"]:
         data = (Path(__file__).resolve().parent.parent / part["path"]).read_bytes()
@@ -854,8 +861,8 @@ def main() -> int:
             # The reviewed standalone viewer has no framework hydration dependency.
             # Restore only its exact, checksum-pinned script after stripping runtime scripts.
             cleaned = cleaned.replace("</body>", f'<script src="{PREFIX}/freedom-vision-assets/app.js" defer></script>\n</body>', 1)
-        if 'aria-controls="complete-pdf-document"' in cleaned or route == "/climate-technology/fame-and-hvo":
-            cleaned = cleaned.replace("</body>", f'<script src="{PREFIX}/assets/v106-controls.js" defer></script>\n</body>', 1)
+        if 'aria-controls="complete-pdf-document' in cleaned or route == "/climate-technology/fame-and-hvo":
+            cleaned = cleaned.replace("</body>", f'<script src="{PREFIX}/assets/v124-controls.js" defer></script>\n</body>', 1)
         if route == "/social-technology/monkey-banana":
             mirror_script = f"{PREFIX}/assets/monkey-banana.js"
             cleaned = cleaned.replace("</body>", f'<script src="{mirror_script}" defer></script>\n</body>', 1)
@@ -884,8 +891,63 @@ def main() -> int:
                     1,
                 )
                 cleaned = cleaned.replace(f'href="{PREFIX}/v1/', f'href="{BASE}/v1/')
+        if route in {"/social-technology/psyonism", "/social-technology/psyonism/machine"}:
+            # Keep original JSON bytes; give machines mirror-aware entry URLs separately.
+            cleaned = re.sub(
+                r'(<link\b(?=[^>]*\brel="alternate")(?=[^>]*\btype="application/json")[^>]*\bhref=")[^"]+("[^>]*>)',
+                lambda m: m.group(1) + PREFIX + '/psyonism-mirror.json' + m.group(2), cleaned,
+            )
+            cleaned = cleaned.replace(
+                f'href="{PREFIX}/research/psyon/v1/publication-manifest.json">Read the machine manifest',
+                f'href="{PREFIX}/psyonism-mirror.json">Read the machine manifest', 1,
+            )
+            cleaned = cleaned.replace('P—65 · DEV publication ·', 'P—65 · mirror of DEV version 124 ·')
+            cleaned = cleaned.replace(
+                'These resources are published on DEV alongside the human edition. The GitHub mirror and its established AI Text Access and AI Sub Space entrances remain unchanged until separate mirror approval.',
+                'These resources mirror the approved DEV version 124 publication. AI Text Access and AI Sub Space retain their established GitHub entrances.',
+            )
+        if route == "/ai":
+            cleaned = cleaned.replace(
+                'The GitHub mirror and its established AI Sub Space entrances remain unchanged until separate approval.',
+                'The mirror now includes the approved Psyonism publication. AI Sub Space retains its established GitHub entrance.',
+            )
         write_bytes(route_output(route), cleaned.encode("utf-8"))
         print(f"mirrored route {route}")
+
+    source_record = json.loads(fetch(BASE + '/research/psyon/v1/publication-manifest.json'))
+    mirror_origin = SUBSPACE_ORIGIN.removesuffix('/ai/sub-space')
+    machine_access = {
+        'format': 'green-tank-mirror-publication-access/1',
+        'publication_id': 'P—65', 'source_site_version': SOURCE_SITE_VERSION,
+        'source_commit': SOURCE_COMMIT, 'source_backup_sha256': BACKUP_SHA256,
+        'human_edition': mirror_origin + '/social-technology/psyonism/',
+        'machine_edition': mirror_origin + '/social-technology/psyonism/machine/',
+        'ego_human_edition': mirror_origin + '/social-technology/psyonism/#ego-companion',
+        'ego_machine_edition': mirror_origin + '/social-technology/psyonism/machine/#ego-adaptive-learning',
+        'full_specification': mirror_origin + '/research/psyon/v1/machine/church/Psyon_Religion_V1.json',
+        'ego_module': mirror_origin + '/research/psyon/v1/ego/001/machine/Psyon_Ego_Adaptive_Learning_001.json',
+        'source_manifest': mirror_origin + '/research/psyon/v1/publication-manifest.json',
+        'source_manifest_sha256': APPROVED_PUBLIC_SHA256['/research/psyon/v1/publication-manifest.json'],
+        'source_record_policy': 'Original publication records and all supplied files retain their source bytes and DEV provenance. This access record supplies the mirror URLs.',
+        'files': [dict(item, href=mirror_origin + urlparse(urljoin(BASE + '/research/psyon/v1/', item['href'])).path) for item in source_record['files']],
+    }
+    write_bytes(OUT / 'psyonism-mirror.json', (json.dumps(machine_access, indent=2) + '\n').encode())
+
+    for route, markers in {
+        '/climate-change-technology/zeolites': ['P—64', '31', 'Zeolites'],
+        '/social-technology/psyonism': ['P—65', 'id="ego-companion"', 'Psyon_Ego_Function_Map_001.png', 'Psyon_Ego_Definition_001.pdf', 'Psyon_V1_Complete_Review_Draft.pdf'],
+        '/social-technology/psyonism/machine': ['id="ego-adaptive-learning"', 'ego_module.schema.json', 'ego_interaction.schema.json', '06_memory_proposal.json'],
+    }.items():
+        missing = [marker for marker in markers if marker not in original_pages[route]]
+        if missing:
+            raise RuntimeError(f'Version 124 publication is incomplete at {route}: {missing}')
+    psyon_mirror = route_output('/social-technology/psyonism').read_text()
+    reader_targets = re.findall(r'aria-controls="(complete-pdf-document[^"]*)"', psyon_mirror)
+    if len(reader_targets) != 2 or len(set(reader_targets)) != 2:
+        raise RuntimeError('Psyonism must have two independently addressable PDF readers')
+    if len(machine_access['files']) != 85:
+        raise RuntimeError('Psyonism source inventory is incomplete')
+    print('Version 124 Zeolites, Psyonism, ego companion and mirror machine entrances verified')
 
     write_bytes(OUT / "assets" / "monkey-banana.js", MONKEY_BANANA_SCRIPT.encode("utf-8"))
     write_bytes(OUT / "assets" / "solutions-evidence.js", SOLUTIONS_EVIDENCE_SCRIPT.encode("utf-8"))
@@ -895,6 +957,7 @@ def main() -> int:
     write_bytes(OUT / "assets" / "time-mirror.js", Path(__file__).with_name("time-mirror.js").read_bytes())
     write_bytes(OUT / "assets" / "publication-readers.js", Path(__file__).with_name("publication-readers.js").read_bytes())
     write_bytes(OUT / "assets" / "v106-controls.js", Path(__file__).with_name("v106-controls.js").read_bytes())
+    write_bytes(OUT / "assets" / "v124-controls.js", Path(__file__).with_name("v124-controls.js").read_bytes())
     reader_data = Path(__file__).with_name("settlement-reader-data.json").read_bytes()
     if hashlib.sha256(reader_data).hexdigest() != APPROVED["settlement_reader_data_sha256"]:
         raise RuntimeError("Settlement reader data differs from approved backup")
@@ -948,7 +1011,7 @@ def main() -> int:
 
     required_home = [
         "Before we judge",
-        "Sixty-two publications",
+        "Sixty-five publications",
         "P—29",
         "P—30",
         "P—31",

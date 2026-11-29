@@ -166,7 +166,7 @@ jobs:
           from urllib.parse import urljoin
           from urllib.request import Request, urlopen
 
-          approved = json.loads(Path('scripts/approved-v120.json').read_text())
+          approved = json.loads(Path('scripts/approved-v124.json').read_text())
           base = os.environ['MIRROR_URL'].rstrip('/') + '/'
           def fetch(path):
               url = urljoin(base, path) + '?verify=' + os.environ['GITHUB_SHA']
@@ -178,7 +178,7 @@ jobs:
                   assert manifest['source_site_version'] == approved['source_site_version']
                   assert manifest['source_commit'] == approved['source_commit']
                   assert manifest['backup_reference_sha256'] == approved['backup_sha256']
-                  assert manifest['public_research_folder_count'] == 196
+                  assert manifest['public_research_folder_count'] == 284
                   latest = json.loads(fetch('ai/sub-space/latest.json'))
                   assert latest['release_id'] == approved['subspace_release']
                   assert latest['publication_state_hash'] == approved['subspace_publication_state_hash']
@@ -194,9 +194,24 @@ jobs:
                   music = fetch('music/')
                   assert b'https://archive.org/embed/the-green-tank-knots-let-me-untie-you-complete-video-collection-2026?playlist=1&amp;list_height=240' in music
                   assert b'https://archive.org/details/the-green-tank-knots-let-me-untie-you-complete-video-collection-2026' in music
-                  for path in ['assets/v106-controls.js', 'research/The_Right_to_Die_Referenced_Paper_2026-11-12.pdf', 'freedom-vision-assets/app.js', 'freedom-vision-assets/styles.css']:
+                  psyon = fetch('social-technology/psyonism/')
+                  assert b'id="ego-companion"' in psyon
+                  assert b'/Thegreentank-deployment-2/psyonism-mirror.json' in psyon
+                  assert b'complete-pdf-document-1' in psyon and b'complete-pdf-document-2' in psyon
+                  machine = fetch('social-technology/psyonism/machine/')
+                  assert b'id="ego-adaptive-learning"' in machine and b'ego_interaction.schema.json' in machine
+                  access = json.loads(fetch('psyonism-mirror.json'))
+                  assert access['source_site_version'] == 124 and len(access['files']) == 85
+                  assert access['machine_edition'].startswith(base)
+                  assert b'Psyonism' in fetch('library/')
+                  assert b'Psyonism' in psyon and b'Psyon_Ego_Function_Map_001.png' in psyon
+                  assert 'P—64'.encode() in fetch('climate-change-technology/zeolites/')
+                  module = json.loads(fetch('research/psyon/v1/ego/001/machine/Psyon_Ego_Adaptive_Learning_001.json'))
+                  assert module['module_id'] == 'PSYON-EGO-ADAPTIVE-LEARNING'
+                  assert module['module_version'] == '1.0.0-draft'
+                  for path in ['research/psyon/v1/Psyon_V1_Complete_Review_Draft.pdf', 'research/psyon/v1/ego/001/Psyon_Ego_Definition_001.pdf', 'research/psyon/v1/ego/001/Psyon_Ego_Function_Map_001.pdf', 'research/psyon/v1/ego/001/Psyon_Ego_Function_Map_001.png', 'research/psyon/v1/ego/001/machine/Psyon_Ego_Adaptive_Learning_001.json', 'assets/v124-controls.js', 'assets/v106-controls.js', 'research/The_Right_to_Die_Referenced_Paper_2026-11-12.pdf', 'freedom-vision-assets/app.js', 'freedom-vision-assets/styles.css']:
                       assert hashlib.sha256(fetch(path)).hexdigest() == manifest['files'][path]['sha256']
-                  print(f"Verified public mirror: v120, {latest['release_id']}, 196 research files at {base}")
+                  print(f"Verified public mirror: v124, {latest['release_id']}, 284 research files at {base}")
                   break
               except Exception as error:
                   if attempt == 11:
