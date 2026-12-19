@@ -166,7 +166,7 @@ jobs:
           from urllib.parse import urljoin
           from urllib.request import Request, urlopen
 
-          approved = json.loads(Path('scripts/approved-v124.json').read_text())
+          approved = json.loads(Path('scripts/approved-v125.json').read_text())
           base = os.environ['MIRROR_URL'].rstrip('/') + '/'
           def fetch(path):
               url = urljoin(base, path) + '?verify=' + os.environ['GITHUB_SHA']
@@ -178,7 +178,11 @@ jobs:
                   assert manifest['source_site_version'] == approved['source_site_version']
                   assert manifest['source_commit'] == approved['source_commit']
                   assert manifest['backup_reference_sha256'] == approved['backup_sha256']
-                  assert manifest['public_research_folder_count'] == 284
+                  assert manifest['public_research_folder_count'] == 285
+                  assert manifest['source_release'] == 60
+                  assert manifest['source_publication_count'] == 66
+                  assert manifest['approved_public_object_count'] == 1359
+                  assert manifest['subspace_publication_policy'] == approved['subspace_publication_policy']
                   latest = json.loads(fetch('ai/sub-space/latest.json'))
                   assert latest['release_id'] == approved['subspace_release']
                   assert latest['publication_state_hash'] == approved['subspace_publication_state_hash']
@@ -204,6 +208,19 @@ jobs:
                   assert access['source_site_version'] == 124 and len(access['files']) == 85
                   assert access['machine_edition'].startswith(base)
                   assert b'Psyonism' in fetch('library/')
+                  press = fetch('press/')
+                  library = fetch('library/')
+                  assert b'id="green-tank-answers"' in press and b'id="answer-001"' in press
+                  assert b'https://www.youtube.com/watch?v=_7ZXIft4jwc' in press
+                  assert b'/Thegreentank-deployment-2/library#publication-66' in press
+                  assert b'id="publication-66"' in library and b'66 publications' in library
+                  assert b'/Thegreentank-deployment-2/press#answer-001' in library
+                  assert b'/Thegreentank-deployment-2/research/Who_Collects_the_Rent_Now.pdf' in library
+                  assert b'/Thegreentank-deployment-2/research/Who_Collects_the_Rent_Now.pdf' in press
+                  paper = 'research/Who_Collects_the_Rent_Now.pdf'
+                  assert hashlib.sha256(fetch(paper)).hexdigest() == approved['public_files']['/' + paper]
+                  for path in ['ai/sub-space/latest.json','ai/sub-space/manifest.json','ai/sub-space/versions.json','ai/sub-space/modules.ndjson','ai/sub-space/semantic.json','ai/sub-space/latest.txt','ai/sub-space/llms.txt']:
+                      assert hashlib.sha256(fetch(path)).hexdigest() == approved['public_files']['/' + path]
                   assert b'Psyonism' in psyon and b'Psyon_Ego_Function_Map_001.png' in psyon
                   assert 'P—64'.encode() in fetch('climate-change-technology/zeolites/')
                   module = json.loads(fetch('research/psyon/v1/ego/001/machine/Psyon_Ego_Adaptive_Learning_001.json'))
@@ -211,7 +228,7 @@ jobs:
                   assert module['module_version'] == '1.0.0-draft'
                   for path in ['research/psyon/v1/Psyon_V1_Complete_Review_Draft.pdf', 'research/psyon/v1/ego/001/Psyon_Ego_Definition_001.pdf', 'research/psyon/v1/ego/001/Psyon_Ego_Function_Map_001.pdf', 'research/psyon/v1/ego/001/Psyon_Ego_Function_Map_001.png', 'research/psyon/v1/ego/001/machine/Psyon_Ego_Adaptive_Learning_001.json', 'assets/v124-controls.js', 'assets/v106-controls.js', 'research/The_Right_to_Die_Referenced_Paper_2026-11-12.pdf', 'freedom-vision-assets/app.js', 'freedom-vision-assets/styles.css']:
                       assert hashlib.sha256(fetch(path)).hexdigest() == manifest['files'][path]['sha256']
-                  print(f"Verified public mirror: v124, {latest['release_id']}, 284 research files at {base}")
+                  print(f"Verified public mirror: v125, {latest['release_id']} retained unchanged, 285 research files at {base}")
                   break
               except Exception as error:
                   if attempt == 11:

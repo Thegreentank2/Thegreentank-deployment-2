@@ -1,3 +1,15 @@
+# The Green Tank — verified development mirror v125
+
+This mirror promotes the approved DEV **version 125 / Library Release 60**, source commit `9080ec0440f4c82757c081d45977c20d85cc0e11`, from `Green_Tank_DEV_v125_Answers_001_Full_Backup_2026-12-19.zip` (SHA-256 `be12c636a082cbfa2722b98b5e5b6245cbc7b8dd80c2ef53a3653591e2e0ad33`).
+
+The Green Tank Answers — 001 is now in the Press Room, with the original LBC video link, the interpreted question, Green Tank response and a link to Library publication P—66, *Who Collects the Rent Now?*. The supplied paper is retained byte-for-byte. The approved DEV has **66 publications, 285 research files and 97 routes**, and 1,359 public source objects. All previously approved public objects remain byte-identical. The immediate rollback point is mirror commit `595211d082ca57e032eb871c9d0abb65a9f69931`.
+
+This is a human-publication update only. AI Sub Space remains `ddsk-v0070` with publication-state hash `sha256:269b3ff4f33a779565d9069c7224263b0f4e34c312dc91e7371c5f80e2014fe3`; all 70 catalogue releases and the existing Psyonism machine access record retain their exact bytes and existing provenance. The machine-publication state hash does not describe the new human-library revision.
+
+`scripts/approved-v125.json` pins the source ZIP, public objects, and rendered routes. The verified new `snapshots/v125.tar.gz.part*` archive overlays the independently verified v124 snapshot; unchanged archive content is inherited without duplication. Cached build assets, reviewed static controls, Ghostbusters, and all prior checks are retained. GitHub Pages verifies the new Press Room/Library cross-links, exact original PDF hash, human release and retained machine indexes after deployment.
+
+## Earlier mirror record
+
 # The Green Tank — verified development mirror v124
 
 This mirror is pinned to DEV **version 124**, source commit `0427f370941909cd15af718f60b3287bcdc29e1a`, from `Green_Tank_DEV_v124_Psyon_Ego_Companion_001_Full_Backup_2026-11-29.zip` (SHA-256 `fff57670558d4762ad899286a8340b55c6407badaa1ceee783e1886849087137`). The development Site remains the editorial source of truth.

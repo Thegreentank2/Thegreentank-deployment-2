@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a guarded static GitHub Pages snapshot of The Green Tank.
 
-The development source remains authoritative. Version 124 Release 59 is pinned
+The development source remains authoritative. Version 125 Release 60 is pinned
 from the verified full backup. Rendered pages and changed public objects are
 retained in a checksummed snapshot so a failed development publish cannot block
 the mirror. Unchanged public files must still match their approved hashes.
@@ -30,8 +30,15 @@ BASE_HOST = urlparse(BASE).netloc
 PREFIX = "/Thegreentank-deployment-2"
 OUT = Path("site")
 LOCAL_SOURCE_ROOT = Path(os.environ["GREEN_TANK_MIRROR_LOCAL_SOURCE"]) if os.environ.get("GREEN_TANK_MIRROR_LOCAL_SOURCE") else None
-APPROVED = json.loads(Path(__file__).with_name("approved-v124.json").read_text(encoding="utf-8"))
+APPROVED = json.loads(Path(__file__).with_name("approved-v125.json").read_text(encoding="utf-8"))
 APPROVED_PUBLIC_SHA256 = APPROVED["public_files"]
+PREVIOUS_APPROVED = json.loads(Path(__file__).with_name(APPROVED["previous_approved_baseline"]).read_text(encoding="utf-8"))
+if any(APPROVED_PUBLIC_SHA256.get(path) != digest for path, digest in PREVIOUS_APPROVED["public_files"].items()):
+    raise RuntimeError("Version 125 must preserve every previously approved public object")
+if set(APPROVED_PUBLIC_SHA256) - set(PREVIOUS_APPROVED["public_files"]) != {"/research/Who_Collects_the_Rent_Now.pdf"}:
+    raise RuntimeError("Version 125 must add only the approved Answers 001 paper")
+if any(APPROVED[key] != PREVIOUS_APPROVED[key] for key in ("subspace_release", "subspace_publication_state_hash")):
+    raise RuntimeError("Human publication must not modify the machine snapshot")
 BACKUP_SHA256 = APPROVED["backup_sha256"]
 BACKUP_LABEL = APPROVED["backup_reference"]
 SOURCE_SITE_VERSION = APPROVED["source_site_version"]
@@ -812,28 +819,39 @@ def verify_subspace_snapshot() -> None:
     )
 
 
-def prepare_snapshot() -> Path:
-    target = Path(".mirror-source-v124")
+def unpack_snapshot(approval: dict, target: Path) -> None:
     parts = []
-    for part in APPROVED["snapshot_parts"]:
+    for part in approval["snapshot_parts"]:
         data = (Path(__file__).resolve().parent.parent / part["path"]).read_bytes()
         if len(data) != part["bytes"] or hashlib.sha256(data).hexdigest() != part["sha256"]:
             raise RuntimeError(f"Snapshot part checksum mismatch: {part['path']}")
         parts.append(data)
     packed = b"".join(parts)
-    if hashlib.sha256(packed).hexdigest() != APPROVED["snapshot_sha256"]:
+    if hashlib.sha256(packed).hexdigest() != approval["snapshot_sha256"]:
         raise RuntimeError("Snapshot archive checksum mismatch")
     with tarfile.open(fileobj=io.BytesIO(packed), mode="r:gz") as archive:
         members = archive.getmembers()
-        if {m.name for m in members} != set(APPROVED["snapshot_files"]):
+        if {m.name for m in members} != set(approval["snapshot_files"]):
             raise RuntimeError("Snapshot file inventory mismatch")
         for member in members:
             if not member.isfile() or member.name.startswith("/") or ".." in Path(member.name).parts:
                 raise RuntimeError("Unsafe snapshot entry")
             data = archive.extractfile(member).read()
-            if hashlib.sha256(data).hexdigest() != APPROVED["snapshot_files"][member.name]:
+            if hashlib.sha256(data).hexdigest() != approval["snapshot_files"][member.name]:
                 raise RuntimeError(f"Snapshot object checksum mismatch: {member.name}")
             write_bytes(target / member.name, data)
+
+
+def prepare_snapshot() -> Path:
+    target = Path(".mirror-source-v125")
+    if target.exists():
+        shutil.rmtree(target)
+    # Inherit the previously verified archive instead of duplicating unchanged
+    # public assets. Both layers are verified before any rendering takes place.
+    if PREVIOUS_APPROVED["snapshot_sha256"] != APPROVED["inherited_snapshot_sha256"]:
+        raise RuntimeError("Inherited snapshot pin changed")
+    unpack_snapshot(PREVIOUS_APPROVED, target)
+    unpack_snapshot(APPROVED, target)
     return target
 
 
@@ -918,8 +936,8 @@ def main() -> int:
     mirror_origin = SUBSPACE_ORIGIN.removesuffix('/ai/sub-space')
     machine_access = {
         'format': 'green-tank-mirror-publication-access/1',
-        'publication_id': 'P—65', 'source_site_version': SOURCE_SITE_VERSION,
-        'source_commit': SOURCE_COMMIT, 'source_backup_sha256': BACKUP_SHA256,
+        'publication_id': 'P—65', 'source_site_version': PREVIOUS_APPROVED['source_site_version'],
+        'source_commit': PREVIOUS_APPROVED['source_commit'], 'source_backup_sha256': PREVIOUS_APPROVED['backup_sha256'],
         'human_edition': mirror_origin + '/social-technology/psyonism/',
         'machine_edition': mirror_origin + '/social-technology/psyonism/machine/',
         'ego_human_edition': mirror_origin + '/social-technology/psyonism/#ego-companion',
@@ -948,6 +966,23 @@ def main() -> int:
     if len(machine_access['files']) != 85:
         raise RuntimeError('Psyonism source inventory is incomplete')
     print('Version 124 Zeolites, Psyonism, ego companion and mirror machine entrances verified')
+
+    new_publication_markers = {
+        '/press': ['id="green-tank-answers"', 'id="answer-001"', 'The Green Tank Answers',
+                   'The question as we understood it', 'The Green Tank’s response',
+                   'Our question back to James', 'https://www.youtube.com/watch?v=_7ZXIft4jwc',
+                   f'href="{PREFIX}/library#publication-66"',
+                   f'href="{PREFIX}/research/Who_Collects_the_Rent_Now.pdf"'],
+        '/library': ['id="publication-66"', 'P—66', 'Release 60', '66 publications',
+                     '285 public research files', f'href="{PREFIX}/press#answer-001"',
+                     f'href="{PREFIX}/research/Who_Collects_the_Rent_Now.pdf"'],
+    }
+    for route, markers in new_publication_markers.items():
+        page = route_output(route).read_text(encoding="utf-8")
+        missing = [marker for marker in markers if marker not in page]
+        if missing:
+            raise RuntimeError(f"Answers 001 is incomplete at {route}: {missing}")
+    print("DEV 125 Answers 001 Press Room, source-video link, Library P—66 and PDF cross-links verified")
 
     write_bytes(OUT / "assets" / "monkey-banana.js", MONKEY_BANANA_SCRIPT.encode("utf-8"))
     write_bytes(OUT / "assets" / "solutions-evidence.js", SOLUTIONS_EVIDENCE_SCRIPT.encode("utf-8"))
@@ -1956,7 +1991,7 @@ def main() -> int:
         raise RuntimeError(f"Research files were removed unexpectedly: {removed}")
     if added:
         raise RuntimeError(f"Unexpected research files were added: {added}")
-    print("Approved version 100 research library file set verified")
+    print(f"Approved version {SOURCE_SITE_VERSION} research library file set verified")
 
     asset_urls = {
         u for u in discovered_urls
@@ -2087,6 +2122,7 @@ def main() -> int:
         "subspace_local_copy_role": "inherited_recovery",
         "subspace_backup_inheritance": "required",
         "subspace_release": SUBSPACE_CURRENT_RELEASE,
+        "subspace_publication_policy": APPROVED["subspace_publication_policy"],
         "subspace_retained_releases": SUBSPACE_RELEASES[:-1],
         "subspace_publication_state_hash": SUBSPACE_PUBLICATION_STATE_HASH,
         "subspace_file_count": sum(
